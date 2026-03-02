@@ -1,10 +1,13 @@
 import { MaterialIcons } from "@expo/vector-icons"
-import { Image, TouchableOpacity, View } from "react-native"
+import { router } from "expo-router"
+import { FlatList, Image, Modal, Text, TouchableOpacity, View } from "react-native"
 
 import { colors } from "@/styles/colors"
 import { styles } from "./index/styles"
 
-import { Category } from "@/components/category"
+import { Categories } from "@/components/categories"
+import { Link } from "@/components/link"
+import { Option } from "@/components/option"
 
 export default function Index() {
     return (
@@ -12,14 +15,54 @@ export default function Index() {
             <View style={styles.header}>
                 <Image source={require("@/assets/logo.png")} style={styles.logo} />
 
-                <TouchableOpacity>
+                <TouchableOpacity onPress={() => router.navigate("/add")}>
                     <MaterialIcons name="add" size={32} color={colors.green[300]} />
                 </TouchableOpacity>
             </View>
 
-            <Category name="Projeto" icon="code"  />
-            <Category name="Site" icon="language" />
-            <Category name="Video" icon="movie" />
+            <Categories />
+
+            <FlatList
+                data={["1", "2", "3", "4", "5"]}
+                keyExtractor={(item) => item}
+                renderItem={() => (
+                    <Link
+                        name="Youtube"
+                        url="https://www.youtube.com"
+                        onDetails={() => console.log("Clicou")}
+                    />
+                )}
+                style={styles.links}
+                contentContainerStyle={styles.linksContent}
+                showsVerticalScrollIndicator={false}
+            />
+
+            <Modal transparent visible={false}>
+                <View style={styles.modal}>
+                    <View style={styles.modalContent}>
+                        <View style={styles.modalHeader}>
+                            <Text style={styles.modalCategory}>Curso</Text>
+
+                            <TouchableOpacity>
+                                <MaterialIcons name="close" size={20} color={colors.gray[400]} />
+                            </TouchableOpacity>
+                        </View>
+
+                        <Text style={styles.modalLinkName}>
+                            Youtube
+                        </Text>
+
+                        <Text style={styles.modalUrl}>
+                            https://www.youtube.com
+                        </Text>
+                        
+                        <View style={styles.modalFooter}>
+                            <Option name="Excluir" icon="delete" variant="secondary" />
+                            <Option name="Abrir" icon="language" />
+                        </View>
+                    </View>
+                </View>
+            </Modal>
         </View>
     )
 }
