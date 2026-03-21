@@ -1,8 +1,9 @@
 import { MaterialIcons } from "@expo/vector-icons"
-import { router } from "expo-router"
-import { useState } from "react"
-import { FlatList, Image, Modal, Text, TouchableOpacity, View } from "react-native"
+import { router, useFocusEffect } from "expo-router"
+import { useCallback, useState } from "react"
+import { Alert, FlatList, Image, Linking, Modal, Text, TouchableOpacity, View } from "react-native"
 
+import { linkStorage, LinkStorage } from "@/storage/link-storage"
 import { colors } from "@/styles/colors"
 import { categories } from "@/utils/categories"
 import { styles } from "./index/styles"
@@ -13,7 +14,62 @@ import { Option } from "@/components/option"
 
 export default function Index() {
 
+    const [showModal, setShowModal] = useState(false)
+    const [link, setLink] = useState<LinkStorage>({} as LinkStorage)
     const [category, setCategory] = useState(categories[0].name)
+    const [links, setLinks] = useState<LinkStorage[]>([])
+
+    async function getLinks() {
+        try {
+            const response = await linkStorage.get()
+
+            const filtered = response.filter((link) => link.category === category)
+
+            setLinks(filtered)
+
+        } catch (error) {
+            Alert.alert("Erro", "Não foi possível listar os links")
+        }
+    }
+
+    function handleDetails(selected: LinkStorage) {
+        setShowModal(true)
+        setLink(selected)
+    }
+
+    async function linkRemove() {
+        try {
+            await linkStorage.remove(link.id)
+            getLinks()
+            setShowModal(false)
+        } catch (error) {
+            Alert.alert("Erro", "Não foi possível excluir")
+            console.log(error)
+        }
+    }
+
+    function handleRemove() {
+        Alert.alert("Excluir", "Deseja realmente excluir?", [
+            {style: "cancel", text: "Não"},
+            {text: "Sim", onPress: linkRemove}
+        ])
+    }
+
+    async function handleOpen() {
+        try {
+            await Linking.openURL(link.url)
+            setShowModal(false)
+        } catch (error) {
+            Alert.alert("Link", "Não foi possível abrir o link")
+            console.log(error)
+        }
+    }
+
+    useFocusEffect(
+        useCallback(() => {
+            getLinks()
+        }, [category])
+    )
 
     return (
         <View style={styles.container}>
@@ -28,13 +84,13 @@ export default function Index() {
             <Categories onChange={setCategory} selected={category} />
 
             <FlatList
-                data={["1", "2", "3", "4", "5"]}
-                keyExtractor={(item) => item}
-                renderItem={() => (
+                data={links}
+                keyExtractor={(item) => item.id}
+                renderItem={({ item }) => (
                     <Link
-                        name="Youtube"
-                        url="https://www.youtube.com"
-                        onDetails={() => console.log("Clicou")}
+                        name={item.name}
+                        url={item.url}
+                        onDetails={() => handleDetails(item)}
                     />
                 )}
                 style={styles.links}
@@ -42,28 +98,28 @@ export default function Index() {
                 showsVerticalScrollIndicator={false}
             />
 
-            <Modal transparent visible={false}>
+            <Modal transparent visible={showModal} animationType="slide">
                 <View style={styles.modal}>
                     <View style={styles.modalContent}>
                         <View style={styles.modalHeader}>
-                            <Text style={styles.modalCategory}>Curso</Text>
+                            <Text style={styles.modalCategory}>{link.category}</Text>
 
-                            <TouchableOpacity>
+                            <TouchableOpacity onPress={() => setShowModal(false)}>
                                 <MaterialIcons name="close" size={20} color={colors.gray[400]} />
                             </TouchableOpacity>
                         </View>
 
                         <Text style={styles.modalLinkName}>
-                            Youtube
+                            {link.name}
                         </Text>
 
                         <Text style={styles.modalUrl}>
-                            https://www.youtube.com
+                            {link.url}
                         </Text>
                         
                         <View style={styles.modalFooter}>
-                            <Option name="Excluir" icon="delete" variant="secondary" />
-                            <Option name="Abrir" icon="language" />
+                            <Option name="Excluir" icon="delete" variant="secondary" onPress={handleRemove} />
+                            <Option name="Abrir" icon="language" onPress={handleOpen} />
                         </View>
                     </View>
                 </View>
